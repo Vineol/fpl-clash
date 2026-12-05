@@ -634,7 +634,7 @@ function DashboardPage() {
                   : section === "entries"
                     ? "Track your gameweeks, groups and entry status."
                     : section === "competitions"
-                      ? "Choose a gameweek and join your next clash."
+                      ? "Find your gameweek and join the competition."
                       : "Follow your group's official FPL standings."}
               </p>
             </div>
@@ -1384,8 +1384,31 @@ function CompetitionsSection({
       return;
     }
 
-    const loadedGameweeks = (data ?? []) as Gameweek[];
-    setGameweeks(loadedGameweeks);
+    // Show only the currently active gameweek and the next immediate upcoming one.
+    const allGameweeks = (data ?? []) as Gameweek[];
+    const currentTime = Date.now();
+
+    const activeGameweek = allGameweeks.find((gameweek) => {
+      if (gameweek.status !== "open" || !gameweek.deadline) return false;
+
+      const deadlineTime = new Date(gameweek.deadline).getTime();
+      return Number.isFinite(deadlineTime) && deadlineTime > currentTime;
+    });
+
+    const nextGameweek = allGameweeks.find((gameweek) => {
+      if (gameweek.status !== "upcoming") return false;
+
+      return activeGameweek
+        ? gameweek.fpl_gameweek_number > activeGameweek.fpl_gameweek_number
+        : true;
+    });
+
+    const visibleGameweeks = [
+      ...(activeGameweek ? [activeGameweek] : []),
+      ...(nextGameweek ? [nextGameweek] : []),
+    ];
+
+    setGameweeks(visibleGameweeks);
 
     const { data: groupData, error: groupError } = await supabase.rpc("get_group_availability");
 
@@ -1394,7 +1417,9 @@ function CompetitionsSection({
       setGroups([]);
       setMessage("Gameweeks loaded, but group availability could not be loaded. Please refresh.");
     } else {
-      const visibleIds = new Set(loadedGameweeks.map((gameweek) => gameweek.id));
+      const visibleIds = new Set(
+        visibleGameweeks.map((gameweek) => gameweek.id)
+      );
       setGroups(
         ((groupData ?? []) as AvailableGroup[]).filter((group) =>
           visibleIds.has(Number(group.gameweek_id))
@@ -1495,7 +1520,7 @@ function CompetitionsSection({
       <SectionHeading
         eyebrow="Gameweek competitions"
         title="Choose your battle."
-        description="Join a one-gameweek competition and compete against up to nine other managers for the highest official FPL score. Start with Free Clash. More tiers are coming soon."
+        description="ACTIVE AND UPCOMING GAMEWEEKS"
       />
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
@@ -1547,7 +1572,6 @@ function CompetitionsSection({
                 <section key={gameweek.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div>
-                      <p className="text-sm font-semibold text-emerald-700">FPL GAMEWEEK {gameweek.fpl_gameweek_number}</p>
                       <h4 className="mt-1 text-2xl font-black">{gameweek.name}</h4>
                       <p className="mt-2 text-sm text-slate-500">Deadline: {formatDeadline(gameweek.deadline)} (EAT)</p>
                     </div>

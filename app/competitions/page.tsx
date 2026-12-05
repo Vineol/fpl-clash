@@ -132,33 +132,77 @@ export default function CompetitionsPage() {
     if (error) {
       console.error("Could not load gameweeks:", error.message);
       setMessage("Could not load competitions. Please refresh the page.");
-    } else {
-      const loadedGameweeks = (data ?? []) as Gameweek[];
-      setGameweeks(loadedGameweeks);
+      setLoading(false);
+      return;
+    }
 
-      const { data: groupData, error: groupError } =
-        await supabase.rpc("get_group_availability");
+    const allGameweeks = (data ?? []) as Gameweek[];
+    const now = Date.now();
 
-      if (groupError) {
-        console.error(
-          "Could not load group availability:",
-          groupError.message
-        );
-        setGroups([]);
-        setMessage(
-          "Gameweeks loaded, but group availability could not be loaded. Please refresh."
-        );
-      } else {
-        const visibleGameweekIds = new Set(
-          loadedGameweeks.map((gw) => gw.id)
-        );
-
-        setGroups(
-          ((groupData ?? []) as AvailableGroup[]).filter((group) =>
-            visibleGameweekIds.has(Number(group.gameweek_id))
-          )
-        );
+    // Find the active Gameweek with a valid future deadline.
+    const activeGameweek = allGameweeks.find((gameweek) => {
+      if (gameweek.status !== "open" || !gameweek.deadline) {
+        return false;
       }
+
+      const deadlineTime = new Date(gameweek.deadline).getTime();
+
+      return (
+        !Number.isNaN(deadlineTime) &&
+        deadlineTime > now
+      );
+    });
+
+    // Find upcoming Gameweeks with future or unannounced deadlines.
+    const upcomingGameweeks = allGameweeks.filter((gameweek) => {
+      if (gameweek.status !== "upcoming") {
+        return false;
+      }
+
+      if (!gameweek.deadline) {
+        return true;
+      }
+
+      const deadlineTime = new Date(gameweek.deadline).getTime();
+
+      return (
+        !Number.isNaN(deadlineTime) &&
+        deadlineTime > now
+      );
+    });
+
+    // Display ONLY one Gameweek.
+    // Prefer the active Gameweek; otherwise show the next upcoming one.
+    const visibleGameweeks: Gameweek[] = activeGameweek
+      ? [activeGameweek]
+      : upcomingGameweeks.slice(0, 1);
+
+    setGameweeks(visibleGameweeks);
+
+    const { data: groupData, error: groupError } =
+      await supabase.rpc("get_group_availability");
+
+    if (groupError) {
+      console.error(
+        "Could not load group availability:",
+        groupError.message
+      );
+
+      setGroups([]);
+      setMessage(
+        "Gameweeks loaded, but group availability could not be loaded. Please refresh."
+      );
+    } else {
+      // Only show groups belonging to the displayed Gameweek.
+      const visibleGameweekIds = new Set(
+        visibleGameweeks.map((gameweek) => gameweek.id)
+      );
+
+      setGroups(
+        ((groupData ?? []) as AvailableGroup[]).filter((group) =>
+          visibleGameweekIds.has(Number(group.gameweek_id))
+        )
+      );
     }
 
     setLoading(false);
@@ -206,6 +250,7 @@ export default function CompetitionsPage() {
         setMessage(
           "This gameweek is not currently available to join. Please refresh and try another gameweek."
         );
+
         await loadCompetitions();
         return;
       }
@@ -375,7 +420,9 @@ export default function CompetitionsPage() {
 
         <section className="mt-10">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-xl font-bold">Available gameweeks</h2>
+            <h2 className="text-xl font-bold">
+              Active and next Gameweeks
+            </h2>
 
             <button
               onClick={() => void loadCompetitions()}
@@ -407,7 +454,7 @@ export default function CompetitionsPage() {
             </div>
           ) : (
             <div className="mt-6 space-y-8">
-              {gameweeks.map((gameweek) => {
+              {gameweeks.map((gameweek, index) => {
                 const deadlineTime = gameweek.deadline
                   ? new Date(gameweek.deadline).getTime()
                   : 0;
@@ -421,6 +468,8 @@ export default function CompetitionsPage() {
                   gameweek.fpl_gameweek_number <= 38 &&
                   !deadlinePassed;
 
+                const isActive = gameweek.status === "open";
+
                 return (
                   <section
                     key={gameweek.id}
@@ -428,11 +477,27 @@ export default function CompetitionsPage() {
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div>
-                        <p className="text-sm font-semibold text-green-400">
-                          FPL GAMEWEEK {gameweek.fpl_gameweek_number}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-green-400">
+                            FPL GAMEWEEK {gameweek.fpl_gameweek_number}
+                          </p>
 
-                        <h3 className="mt-1 text-2xl font-black">
+                          <span
+                            className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                              isActive
+                                ? "bg-green-400/10 text-green-300"
+                                : "bg-sky-400/10 text-sky-300"
+                            }`}
+                          >
+                            {isActive
+                              ? "Active Gameweek"
+                              : index === 0
+                                ? "Upcoming Gameweek"
+                                : "Next Gameweek"}
+                          </span>
+                        </div>
+
+                        <h3 className="mt-2 text-2xl font-black">
                           {gameweek.name}
                         </h3>
 
@@ -452,7 +517,7 @@ export default function CompetitionsPage() {
                           ? "Open"
                           : deadlinePassed
                             ? "Deadline passed"
-                            : "Upcoming"}
+                            : "Not yet open"}
                       </span>
                     </div>
 

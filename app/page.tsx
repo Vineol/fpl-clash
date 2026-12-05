@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -21,20 +20,45 @@ type PlayerCategory = {
   player: TopPlayer | null;
 };
 
+type FPLGameweek = {
+  id: number;
+  name: string;
+  deadline_time: string;
+  finished: boolean;
+  is_current: boolean;
+  is_next: boolean;
+  data_checked: boolean;
+};
+
 type TopPlayersResponse = {
   players: PlayerCategory[];
+  gameweeks: {
+    current: FPLGameweek | null;
+    next: FPLGameweek | null;
+  };
   updatedAt: string;
 };
 
-export default function Home() {
-  const [showJoin, setShowJoin] = useState(false);
-  const [teamId, setTeamId] = useState("");
-  const [message, setMessage] = useState("");
+function formatDeadline(value: string) {
+  if (!value) return "Deadline not yet announced";
 
+  return new Date(value).toLocaleString("en-KE", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Nairobi",
+  });
+}
+
+export default function Home() {
   const [topPlayers, setTopPlayers] = useState<PlayerCategory[]>([]);
   const [playersLoading, setPlayersLoading] = useState(true);
   const [playersError, setPlayersError] = useState("");
   const [lastUpdated, setLastUpdated] = useState("");
+
+  
 
   const whatsappLink =
     "https://wa.me/254745532294?text=Hi%2C%20I%27d%20like%20to%20know%20more%20about%20FPL%20Clash.";
@@ -56,8 +80,8 @@ export default function Home() {
       setTopPlayers(data.players);
       setLastUpdated(data.updatedAt);
     } catch (error) {
-      console.error("Top players loading error:", error);
-      setPlayersError("Player rankings are temporarily unavailable.");
+      console.error("FPL homepage loading error:", error);
+      setPlayersError("FPL information is temporarily unavailable.");
     } finally {
       setPlayersLoading(false);
     }
@@ -70,19 +94,6 @@ export default function Home() {
 
     return () => clearInterval(interval);
   }, []);
-
-  function handleJoin(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-
-    if (!/^\d+$/.test(teamId.trim())) {
-      setMessage("Please enter a numeric FPL team ID.");
-      return;
-    }
-
-    setMessage(
-      "Demo only: your ID has been entered. Team verification and registration are not connected yet."
-    );
-  }
 
   return (
     <main className="min-h-screen bg-[#f5f7f2] text-slate-900">
@@ -102,7 +113,7 @@ export default function Home() {
         <div className="overflow-hidden rounded-3xl shadow-2xl">
           <img
             src="/images/fpl-clash-hero.png"
-            alt="FPL Clash - Every gameweek. A new battle."
+            alt="FPL Clash - Play, compete and belong"
             className="block h-auto w-full"
           />
         </div>
@@ -240,6 +251,8 @@ export default function Home() {
         </p>
       </section>
 
+      
+
       {/* Join Competition Button */}
       <section className="mx-auto flex max-w-7xl justify-center px-4 py-6">
         <a
@@ -300,31 +313,6 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Demo CTA */}
-      <section className="mx-auto max-w-7xl px-6 py-14">
-        <div className="rounded-3xl bg-emerald-600 p-8 text-white md:flex md:items-center md:justify-between md:gap-8 md:p-10">
-          <div>
-            <h2 className="text-3xl font-black">
-              Ready for the next gameweek?
-            </h2>
-
-            <p className="mt-3 text-emerald-50">
-              Your next FPL challenge starts here.
-            </p>
-          </div>
-
-          <button
-            onClick={() => {
-              setMessage("");
-              setShowJoin(true);
-            }}
-            className="mt-6 rounded-xl bg-white px-6 py-4 font-bold text-emerald-800 hover:bg-emerald-50 md:mt-0"
-          >
-            Try the demo →
-          </button>
-        </div>
-      </section>
-
       {/* WhatsApp Contact */}
       <section className="border-t border-slate-200 bg-white px-6 py-16">
         <div className="mx-auto max-w-7xl text-center">
@@ -382,79 +370,6 @@ export default function Home() {
           </p>
         </div>
       </footer>
-
-      {/* Demo Registration Modal */}
-      {showJoin && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-          <div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-sm font-bold text-emerald-700">
-                  DEMO REGISTRATION
-                </p>
-
-                <h2 className="mt-2 text-2xl font-black">
-                  Enter your FPL ID
-                </h2>
-              </div>
-
-              <button
-                onClick={() => setShowJoin(false)}
-                aria-label="Close dialog"
-                className="rounded-lg px-3 py-1 text-xl hover:bg-slate-100"
-              >
-                ×
-              </button>
-            </div>
-
-            <p className="mt-4 text-sm leading-6 text-slate-600">
-              Your team ID is the number in your official FPL team URL, after
-              /entry/. For example: /entry/123456/.
-            </p>
-
-            <form onSubmit={handleJoin} className="mt-6">
-              <label htmlFor="teamId" className="mb-2 block font-semibold">
-                FPL team ID
-              </label>
-
-              <input
-                id="teamId"
-                value={teamId}
-                onChange={(e) => {
-                  setTeamId(e.target.value);
-                  setMessage("");
-                }}
-                inputMode="numeric"
-                pattern="[0-9]+"
-                required
-                placeholder="e.g. 123456"
-                className="w-full rounded-xl border border-slate-300 px-4 py-3 outline-none focus:border-emerald-600"
-              />
-
-              <button
-                type="submit"
-                className="mt-4 w-full rounded-xl bg-emerald-600 px-5 py-3 font-bold text-white hover:bg-emerald-700"
-              >
-                Test team ID
-              </button>
-            </form>
-
-            {message && (
-              <p
-                aria-live="polite"
-                className="mt-4 rounded-xl bg-amber-50 p-4 text-sm leading-6 text-amber-900"
-              >
-                {message}
-              </p>
-            )}
-
-            <p className="mt-5 text-xs leading-5 text-slate-500">
-              Demo only. This does not verify your FPL team, create an entry,
-              process payments or award prizes.
-            </p>
-          </div>
-        </div>
-      )}
     </main>
   );
 }

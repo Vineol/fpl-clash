@@ -103,7 +103,7 @@ export async function GET() {
     console.error("Top FPL players error:", error);
 
     return NextResponse.json(
-      { error: "Unable to load the latest FPL player rankings." },
+      { error: "Unable to load the latest FPL data." },
       { status: 502 }
     );
   }
