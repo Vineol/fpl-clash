@@ -58,10 +58,10 @@ export default function Home() {
   const [playersError, setPlayersError] = useState("");
   const [lastUpdated, setLastUpdated] = useState("");
 
-  
-
   const whatsappLink =
     "https://wa.me/254745532294?text=Hi%2C%20I%27d%20like%20to%20know%20more%20about%20FPL%20Clash.";
+    const whatsappGroupLink =
+  "https://chat.whatsapp.com/KyDG4bYDqWvJ0LmIokJE7W";
 
   async function loadTopPlayers() {
     try {
@@ -117,6 +117,16 @@ export default function Home() {
             className="block h-auto w-full"
           />
         </div>
+        </section>
+         {/* Join Competition Button */}
+      <section className="mx-auto flex max-w-7xl justify-center px-4 py-6">
+        <a
+          href="/dashboard"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-9 py-4 text-lg font-bold text-white shadow-lg transition hover:bg-emerald-600 hover:shadow-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-emerald-300"
+        >
+          Join a Competition
+          <span aria-hidden="true">→</span>
+        </a>
       </section>
 
       {/* Live Top FPL Players */}
@@ -124,7 +134,7 @@ export default function Home() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="text-xs font-black tracking-widest text-emerald-700">
-              THE SEASON'S TOP PERFORMERS
+              THE SEASON'S TOP PERFORMERS 2026/2027
             </p>
 
             <h2 className="mt-1 text-2xl font-black md:text-3xl">
@@ -137,14 +147,44 @@ export default function Home() {
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={loadTopPlayers}
-            disabled={playersLoading}
-            className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold transition hover:border-emerald-500 hover:text-emerald-700 disabled:opacity-50"
-          >
-            {playersLoading ? "Loading..." : "↻ Refresh"}
-          </button>
+          {/* WhatsApp and Refresh Buttons */}
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={whatsappLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#25D366] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#1ebe5d]"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                className="h-4 w-4"
+                aria-hidden="true"
+              >
+                <path d="M20.52 3.48A11.87 11.87 0 0 0 12.05 0C5.48 0 .13 5.35.13 11.92c0 2.1.55 4.15 1.6 5.96L0 24l6.27-1.64a11.9 11.9 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.45-8.43ZM12.05 21.8a9.9 9.9 0 0 1-5.05-1.39l-.36-.21-3.72.97.99-3.63-.24-.37a9.85 9.85 0 0 1-1.52-5.25c0-5.47 4.45-9.92 9.92-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 0 1 2.9 7.01c0 5.47-4.45 9.92-9.93 9.92Zm5.45-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.27-.47-2.42-1.5-.9-.8-1.5-1.79-1.68-2.09-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.48-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.07.12.27.2.57.35Z" />
+              </svg>
+
+              Chat on WhatsApp
+            </a>
+            <a
+  href={whatsappGroupLink}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="inline-flex items-center justify-center rounded-xl bg-green-700 px-4 py-2.5 text-sm font-bold text-white transition hover:bg-green-800"
+>
+  Join WhatsApp Group
+</a>
+
+            <button
+              type="button"
+              onClick={loadTopPlayers}
+              disabled={playersLoading}
+              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold transition hover:border-emerald-500 hover:text-emerald-700 disabled:opacity-50"
+            >
+              {playersLoading ? "Loading..." : "↻ Refresh"}
+            </button>
+          </div>
         </div>
 
         <div className="mt-2 flex items-center gap-2 text-xs text-slate-500">
@@ -182,7 +222,11 @@ export default function Home() {
           </div>
         ) : (
           <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">
-            {topPlayers.map((item) => (
+            {[...topPlayers].sort((a, b) => {
+  if (a.shortLabel === "TOP PLAYER") return -1;
+  if (b.shortLabel === "TOP PLAYER") return 1;
+  return 0;
+}).map((item) => (
               <article
                 key={item.shortLabel}
                 className={`relative min-w-0 rounded-xl border bg-white p-3 shadow-sm transition hover:-translate-y-1 hover:shadow-md ${
@@ -211,8 +255,8 @@ export default function Home() {
                       </p>
 
                       <p className="mt-1 truncate text-xs text-slate-500">
-                        {item.player.club}
-                      </p>
+  {item.player.club} ({item.player.position})
+</p>
                     </div>
 
                     <div className="shrink-0 border-l border-slate-100 pl-3 text-right">
@@ -249,19 +293,6 @@ export default function Home() {
           Rankings are based on official FPL season total points and are not
           affiliated with or endorsed by the Premier League.
         </p>
-      </section>
-
-      
-
-      {/* Join Competition Button */}
-      <section className="mx-auto flex max-w-7xl justify-center px-4 py-6">
-        <a
-          href="/dashboard"
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-emerald-500 px-9 py-4 text-lg font-bold text-white shadow-lg transition hover:bg-emerald-600 hover:shadow-xl focus-visible:outline focus-visible:outline-4 focus-visible:outline-emerald-300"
-        >
-          Join a Competition
-          <span aria-hidden="true">→</span>
-        </a>
       </section>
 
       {/* How it works */}
@@ -313,53 +344,12 @@ export default function Home() {
         </div>
       </section>
 
-      {/* WhatsApp Contact */}
-      <section className="border-t border-slate-200 bg-white px-6 py-16">
-        <div className="mx-auto max-w-7xl text-center">
-          <p className="text-sm font-bold tracking-widest text-emerald-700">
-            WE'RE HERE TO HELP
-          </p>
-
-          <h2 className="mt-3 text-3xl font-black">
-            Have questions about FPL Clash?
-          </h2>
-
-          <p className="mx-auto mt-4 max-w-xl leading-7 text-slate-600">
-            Need help getting started or want to know more about the
-            competitions? Get in touch with us directly on WhatsApp.
-          </p>
-
-          <a
-            href={whatsappLink}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-8 inline-flex items-center gap-3 rounded-xl bg-[#25D366] px-7 py-4 font-bold text-white shadow-lg transition hover:bg-[#1ebe5d]"
-          >
-            <svg
-              xmlns="http://www.w3.org/2000/svg"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              className="h-6 w-6"
-              aria-hidden="true"
-            >
-              <path d="M20.52 3.48A11.87 11.87 0 0 0 12.05 0C5.48 0 .13 5.35.13 11.92c0 2.1.55 4.15 1.6 5.96L0 24l6.27-1.64a11.9 11.9 0 0 0 5.77 1.47h.01c6.57 0 11.92-5.35 11.92-11.92 0-3.18-1.24-6.17-3.45-8.43ZM12.05 21.8a9.9 9.9 0 0 1-5.05-1.39l-.36-.21-3.72.97.99-3.63-.24-.37a9.85 9.85 0 0 1-1.52-5.25c0-5.47 4.45-9.92 9.92-9.92 2.65 0 5.14 1.03 7.01 2.91a9.86 9.86 0 0 1 2.9 7.01c0 5.47-4.45 9.92-9.93 9.92Zm5.45-7.42c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.65.07-.3-.15-1.27-.47-2.42-1.5-.9-.8-1.5-1.79-1.68-2.09-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.07-.15-.67-1.62-.92-2.22-.24-.58-.48-.5-.67-.51h-.57c-.2 0-.52.07-.8.37-.27.3-1.04 1.02-1.04 2.49s1.07 2.89 1.22 3.09c.07.12.27.2.57.35Z" />
-            </svg>
-
-            Chat with us on WhatsApp
-          </a>
-
-          <p className="mt-4 text-sm text-slate-500">
-            +254 745 532 294
-          </p>
-        </div>
-      </section>
-
       {/* Footer */}
       <footer className="border-t border-slate-200 bg-white px-6 py-6">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-left">
           <p className="text-xs leading-5 text-slate-500">
             FPL Clash · Independent concept project, not affiliated with or
-            endorsed by the Premier League or Fantasy Premier League.
+            endorsed by the Premier League or Fantasy Premier League. KUA MJASIRI!!
           </p>
 
           <p className="shrink-0 text-sm font-semibold italic tracking-wide text-slate-600">
