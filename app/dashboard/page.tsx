@@ -1029,7 +1029,15 @@ function OverviewSection({
                         {displayValue(rank) === "—" ? index + 1 : displayValue(rank)}
                       </span>
                       <div className="min-w-0">
-                        <p className="truncate text-sm font-bold">{displayValue(name)}</p>
+                        <a
+  href={`https://fantasy.premierleague.com/entry/${getRowValue(row, ["official_fpl_team_id", "fpl_team_id"])}/event/`}
+  target="_blank"
+  rel="noopener noreferrer"
+  className="block truncate text-sm font-bold text-slate-900 hover:text-emerald-700 hover:underline"
+  onClick={(event) => event.stopPropagation()}
+>
+  {displayValue(name)}
+</a>
                         {isMe && <span className="text-[10px] font-bold text-emerald-700">YOU</span>}
                       </div>
                       <p className="text-right text-sm font-black text-emerald-700">{displayValue(points)}</p>
@@ -1051,44 +1059,7 @@ function OverviewSection({
         </div>
 
         <div className="space-y-5">
-          <section className="overflow-hidden rounded-2xl border border-emerald-100 bg-white shadow-sm">
-            <div className="bg-gradient-to-r from-[#153f32] to-[#1b7352] p-5 text-white sm:p-6">
-              <div className="flex items-center justify-between gap-3">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-emerald-100">My FPL team</p>
-                <span className={`rounded-full px-3 py-1 text-[10px] font-bold ${teamReady ? "bg-white/15 text-white" : "bg-amber-200/20 text-amber-100"}`}>
-                  {teamReady ? "✓ VERIFIED" : team ? "UNVERIFIED" : "NOT LINKED"}
-                </span>
-              </div>
-              <div className="mt-6 flex items-center gap-4">
-                <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 text-3xl">⚽</div>
-                <div className="min-w-0">
-                  <h2 className="truncate text-xl font-black">{team?.team_name || "Your FPL team"}</h2>
-                  <p className="mt-1 text-xs text-emerald-100/80">
-                    {team ? `Official FPL ID: ${team.fpl_team_id}` : "Connect your official FPL team"}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="p-5 sm:p-6">
-              {teamError && <p className="mb-3 text-xs text-amber-700">{teamError}</p>}
-              <div className="grid grid-cols-2 gap-3">
-                <div className="rounded-xl bg-slate-50 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Latest points</p>
-                  <p className="mt-2 text-2xl font-black text-emerald-700">{displayValue(myPoints)}</p>
-                </div>
-                <div className="rounded-xl bg-slate-50 p-4">
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Group rank</p>
-                  <p className="mt-2 text-2xl font-black text-pink-600">{displayValue(myRank)}</p>
-                </div>
-              </div>
-              <p className="mt-3 text-xs leading-5 text-slate-400">
-                Points and rank are based on your selected competition's leaderboard data.
-              </p>
-              <button onClick={onManageTeam} className="mt-5 w-full rounded-xl bg-emerald-600 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-700">
-                {team ? "Manage FPL team" : "Link FPL team"} →
-              </button>
-            </div>
-          </section>
+          
 
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
             <div className="flex items-center justify-between">
@@ -1198,9 +1169,18 @@ function MyEntriesSection({
   onBrowseCompetitions: () => void;
   onOpenLeaderboard: (entryId: number) => void;
 }) {
-  const pendingCount = entries.filter((entry) => entry.entry_status === "pending").length;
+    const currentEntries = entries.filter((entry) =>
+    ["open", "upcoming", "locked"].includes(
+      (entry.gameweek_status || "").toLowerCase()
+    )
+  );
+
+  const pendingCount = currentEntries.filter(
+    (entry) => entry.entry_status === "pending"
+  ).length;
+
   const activeGroups = new Set(
-    entries
+    currentEntries
       .filter((entry) => entry.entry_status !== "cancelled")
       .map((entry) => `${entry.gameweek_number}-${entry.group_number}`)
   ).size;
@@ -1219,7 +1199,7 @@ function MyEntriesSection({
       </div>
 
       <div className="mt-8 grid gap-4 sm:grid-cols-3">
-        <StatCard label="Total entries" value={entries.length} note="All entries" />
+        <StatCard label="Total entries" value={currentEntries.length} note="All entries" />
         <StatCard label="Pending entries" value={pendingCount} note="Awaiting confirmation" />
         <StatCard label="Active groups" value={activeGroups} note="Non-cancelled groups" />
       </div>
@@ -1232,7 +1212,7 @@ function MyEntriesSection({
         </div>
       )}
 
-      {!error && entries.length === 0 && (
+      {!error && currentEntries.length === 0 && (
         <div className="mt-8 rounded-xl border border-slate-200 bg-white p-8 text-center">
           <h3 className="text-xl font-bold">No entries yet</h3>
           <p className="mt-2 text-slate-500">Join an available competition to see it here.</p>
@@ -1242,9 +1222,9 @@ function MyEntriesSection({
         </div>
       )}
 
-      {!error && entries.length > 0 && (
+      {!error && currentEntries.length > 0 && (
         <div className="mt-8 space-y-5">
-          {entries.map((entry) => (
+          {currentEntries.map((entry) => (
             <article key={entry.entry_id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-7">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
@@ -1846,9 +1826,19 @@ function LeaderboardSection({
               <div className="font-bold text-emerald-700">{row.rank_position ?? "—"}</div>
               <div className="min-w-0">
                 <p className="break-words font-semibold">
-                  {row.team_name}
-                  {row.is_current_user && <span className="ml-2 text-xs text-emerald-600">You</span>}
-                </p>
+  <a
+    href={`https://fantasy.premierleague.com/entry/${row.official_fpl_team_id}/event/${row.gameweek_number}`}
+    target="_blank"
+    rel="noopener noreferrer"
+    className="text-slate-900 hover:text-emerald-700 hover:underline"
+    onClick={(event) => event.stopPropagation()}
+  >
+    {row.team_name}
+  </a>
+  {row.is_current_user && (
+    <span className="ml-2 text-xs text-emerald-600">You</span>
+  )}
+</p>
                 <p className="mt-1 text-xs text-slate-400">FPL Team ID: {row.official_fpl_team_id}</p>
                 <p className="mt-1 text-xs text-slate-500 sm:hidden">{row.score_status}</p>
               </div>
